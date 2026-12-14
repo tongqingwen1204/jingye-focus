@@ -253,45 +253,40 @@ ANDROID_HOME=/path/to/android-sdk ./build_apk.sh   # 产物 dist/jingye-focus-1.
 
 ### 签名（发布必读）
 
-`build_apk.sh` 发现 `keystore.jks` 不存在时会现场生成一份自签证书（默认口令仅供本地调试）。
-**keystore 不在仓库里，也不会被提交**——它一旦泄漏，别人就能伪造你的升级包；一旦丢失，所有已装用户都无法覆盖升级。
+`app/build.gradle.kts` 已内置条件签名：仓库根目录存在 `keystore.properties` 就用它签 release，不存在就退回 debug 签名，所以任何人 clone 下来都能直接构建。
 
-想用自己的正式签名出包，在仓库根目录放一个 `keystore.properties`（已被 `.gitignore` 排除）：
+**正式发布的钥匙只有一把**，换一把就等于换一个应用：
+
+| 项 | 值 |
+|---|---|
+| 证书主体 | `CN=JingYe Focus, OU=Personal, O=JingYe, L=Shanghai, C=CN` |
+| SHA-256 | `77:2C:72:F3:47:29:AF:27:…:D6:EF:4A:0E:7D` |
+| 有效期 | 至 2054-04-05 |
+| 密钥文件 | `静叶-签名密钥.jks`（PKCS#12 格式，JDK 9+ 的默认格式，后缀不影响） |
+| 别名 | `focus` |
+
+keystore 与口令都不进仓库（`.gitignore` 已挡 `*.jks` / `*.keystore` / `keystore.properties`）。它一旦泄漏，别人就能签发可覆盖你用户的升级包；一旦丢失，所有已装用户都得卸载重装才能升级。**至少离线备份两份。**
+
+本地出正式包，在仓库根目录放 `keystore.properties`：
 
 ```properties
-storeFile=../keystore.jks
+storeFile=/绝对/路径/静叶-签名密钥.jks
 storePassword=********
-keyAlias=jingye
+keyAlias=focus
 keyPassword=********
 ```
 
-然后在 `app/build.gradle.kts` 的 `android { }` 里新增 `signingConfigs`，并在**已有的** `release { }` 里加一行：
+然后 `./gradlew assembleRelease`。`storeFile` 是相对 `app/` 模块解析的，写相对路径容易错一层，建议直接写绝对路径。
 
-```kotlin
-android {
-    signingConfigs {
-        create("release") {
-            val props = java.util.Properties().apply {
-                rootProject.file("keystore.properties").inputStream().use { load(it) }
-            }
-            storeFile = file(props.getProperty("storeFile"))
-            storePassword = props.getProperty("storePassword")
-            keyAlias = props.getProperty("keyAlias")
-            keyPassword = props.getProperty("keyPassword")
-        }
-    }
+云端出正式包（本机没有 JDK 时的常规路径）：仓库 Settings → Secrets and variables → Actions 里添加 `KEYSTORE_B64`，值为 keystore 文件的单行 base64：
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")   // ← 只加这一行
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-    }
-}
+```bash
+base64 -w0 静叶-签名密钥.jks    # 结果整串粘进 Secret，不要换行
 ```
 
-注意 `storeFile` 是相对 `app/` 模块解析的，所以 `../keystore.jks` 指向仓库根目录。
+`build.yml` 会在 Runner 上把它还原成 `keystore.jks`、自动生成 `keystore.properties`，跑 `assembleRelease` 并打印产物证书指纹；没配这个 Secret 时自动降级出 debug 包。
+
+`build_apk.sh` 是纯命令行备选链，找不到 `keystore.jks` 时会**现场生成一份新的随机证书**——那样签出来的包无法覆盖升级，只适合本地调试。
 
 **改版本时必须同时做两件事**：`versionCode` +1，且用同一份 keystore 签名，否则老用户无法覆盖升级。
 
