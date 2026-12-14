@@ -1,7 +1,8 @@
 name: build-apk
 
 # 本机没有 JDK / Android SDK，用云端跑 Gradle 那条链出包。
-# 产物是 debug 签名 APK（可直接侧载）；正式发布请用 build_apk.sh + 自己的 keystore。
+# 配了 KEYSTORE_B64 这个 Secret 时出「正式签名」的 release 包（能覆盖升级线上版本）；
+# 没配就退回 debug 包，方便别人 fork 后直接构建。
 on:
   push:
     branches: [ main ]
@@ -34,19 +35,47 @@ jobs:
           which sdkmanager || true
           java -version 2>&1 | head -2
 
+      # 从 Secret 还原签名密钥。Secret 是 .jks/.p12 文件的 base64（单行，无换行）。
+      # 这里只在 $GITHUB_WORKSPACE 下生成临时文件，不会提交回仓库（*.jks 已 gitignore）。
+      - name: 导入签名密钥
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::未配置 KEYSTORE_B64，本次只出 debug 包（无法覆盖已装版本）"
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+          else
+            printf '%s' "$KEYSTORE_B64" | base64 -d > keystore.jks
+            printf 'storeFile=%s/keystore.jks\nstorePassword=%s\nkeyAlias=focus\nkeyPassword=%s\n' \
+              "$GITHUB_WORKSPACE" "android" "android" > keystore.properties
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+            echo "密钥已导入：$(stat -c%s keystore.jks) 字节"
+          fi
+
       - name: 编译
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          if [ "$SIGNED" = "1" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          fi
 
-      - name: 输出产物信息
+      # 把产物证书指纹打出来，和线上版本对比一眼就知道能不能覆盖
+      - name: 校验签名指纹
+        if: env.SIGNED == '1'
         run: |
-          ls -l app/build/outputs/apk/debug/
-          sha256sum app/build/outputs/apk/debug/*.apk
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          echo "产物：$APK"
+          "$APKSIGNER" verify --print-certs "$APK" | head -6
+          sha256sum "$APK"
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
-          name: jingye-focus-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: jingye-focus-apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
