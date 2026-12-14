@@ -26,15 +26,19 @@
 
     <string name="main_brand">静叶 · 专注入口</string>
     <string name="main_title">专注，\n只差一个按钮</string>
-    <string name="main_desc">小米系统的专注模式藏在「健康使用手机」里，没有独立的桌面入口。这个软件替你把它做成了一个小组件与控制中心磁贴。</string>
+    <string name="main_desc">系统的专注模式在「健康使用手机」里，平时要走上几步才能进去。这个软件把它做成了桌面小组件与控制中心磁贴，点一下就到。</string>
     <string name="main_btn_start">进入专注模式</string>
-    <string name="main_tips_title">三种用法</string>
+    <string name="main_btn_autotask">打开自动任务</string>
+    <string name="main_tips_title">四种用法</string>
     <string name="main_tip_1_title">桌面小组件</string>
     <string name="main_tip_1_body">长按桌面空白处 →「添加小组件」→「全部应用」→「安卓小部件」→ 拉到最下方，把「专注入口」拖上桌面。</string>
     <string name="main_tip_2_title">控制中心磁贴</string>
     <string name="main_tip_2_body">下拉控制中心 → 编辑按钮 → 把「专注模式」拖到常用区域，下滑点一下就行。</string>
     <string name="main_tip_3_title">长按图标</string>
     <string name="main_tip_3_body">长按桌面上的「静叶」图标，菜单里直接有「进入专注」。</string>
+    <string name="main_tip_4_title">定时自动进入</string>
+    <string name="main_tip_4_body">系统自带的「自动任务」可以按时开启专注模式。手机管家 →「自动任务」→ 右下角「+」→「添加条件」选定时 →「添加结果」选「专注模式」，设定时长后保存，到点自动进入，不用再点。</string>
     <string name="main_footer">专注模式一旦开启无法中途退出，请在系统页面确认时长后再开始。</string>
     <string name="toast_fallback">没找到专注模式页面，已为你打开设置，可在搜索框输入「专注模式」</string>
+    <string name="toast_autotask_fallback">没找到自动任务页面，已为你打开手机管家</string>
 </resources>

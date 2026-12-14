@@ -29,4 +29,13 @@
         <item name="android:gravity">center</item>
         <item name="android:minHeight">54dp</item>
     </style>
+
+    <style name="SecondaryButton">
+        <item name="android:background">@drawable/bg_button_secondary</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">50dp</item>
+    </style>
 </resources>

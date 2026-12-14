@@ -5,6 +5,8 @@
     <queries>
         <package android:name="com.xiaomi.misettings" />
         <package android:name="com.android.settings" />
+        <!-- 自动任务在手机管家里；声明可见性才能解析它的页面有没有被系统改名 -->
+        <package android:name="com.miui.securitycenter" />
     </queries>
 
     <application

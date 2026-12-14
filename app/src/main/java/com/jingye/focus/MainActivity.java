@@ -12,5 +12,8 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.btn_start).setOnClickListener(
                 v -> FocusLauncher.open(this, FocusLauncher.TARGET_FOCUS));
+
+        findViewById(R.id.btn_autotask).setOnClickListener(
+                v -> FocusLauncher.open(this, FocusLauncher.TARGET_AUTOTASK));
     }
 }
