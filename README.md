@@ -85,7 +85,8 @@ adb install -r jingye-focus-1.1.1.apk
 ```
 
 或者把 APK 传到手机点开安装（首次需要在「安装未知应用」里允许文件管理器/浏览器）。
-校验值（SHA-256）：`203e884fdc902bd6019a0b8e15ef135699e1dca5687eef5c77d272d20e18369b`
+校验值请照 Release 附件旁边显示的那串 SHA-256（点一下即可复制）——云端每次重新构建，zip 里的时间戳不同，
+**字节级哈希会变**，但资源条目、dex 类列表与签名证书是稳定的（见下文「验证情况」）。
 
 > 仓库里不存放 APK（二进制不进版本库），只放在 Release 附件。
 > 1.0 → 1.1.1 用的是**同一把签名证书**，直接装就是覆盖：桌面图标、小组件、下拉开关全部保留，不用卸载。
@@ -236,7 +237,7 @@ jingye-focus/
 | 签名一致性 | 从 1.0 与 1.1.1 的 v2 签名块里各取证书算 SHA-256 | 两者同为 `77:2C:72:F3:…:0E:7D`，可直接覆盖升级 |
 | 清单与组件 | `aapt2 dump xmltree` | 4 个 widget receiver、QS tile、静态快捷方式、`queries`（含 `com.miui.securitycenter`）均在 |
 | 资源可解析 | 两条构建链各自 aapt2/AGP 链接 | 无缺失资源 |
-| 构建可复现 | 手工链 + `gradlew assembleDebug` | 资源条目 95 项、dex 类 21 个完全一致 |
+| 构建可复现 | 手工链 + `gradlew assembleDebug` | 资源条目 95 项、dex 类 21 个完全一致（**内容级**；zip 里有时间戳，字节级哈希每次重构建都不同，所以校验值以 Release 上显示的为准） |
 | 产物内容核对 | 直接解析 APK 内的 `classes.dex` / `resources.arsc` | dex 21 个类（`R` + 9 个 `R$*`、3 个 lambda 合成类、业务类 8 个）、`resources.arsc` 9 个类型 95 个资源项、zip 共 47 个条目 |
 | 零权限核对 | 检索二进制 `AndroidManifest.xml` 字符串池（ASCII 与 UTF-16 双编码，带阳性对照） | **无任何 `uses-permission` 元素**；无 `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE`。仅出现 `android.permission.BIND_QUICK_SETTINGS_TILE`，那是磁贴服务被系统绑定时要求的声明，不是向用户申请的权限；`<queries>` 是包可见性声明，同样不是权限 |
 | 静态检查 | `gradlew lintDebug` | **0 error / 17 warning**，全部是 API 31+ 属性提示、targetSdk 落后一档这类提示 |
