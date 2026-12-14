@@ -1,7 +1,7 @@
 name: build-apk
 
-# 手工链（build_apk.sh）需要本机装 SDK；这里用云端跑 Gradle 那条链，
-# 两个产物的资源与 dex 内容一致，签名不同（云端用 debug key）。
+# 本机没有 JDK / Android SDK，用云端跑 Gradle 那条链出包。
+# 产物是 debug 签名 APK（可直接侧载）；正式发布请用 build_apk.sh + 自己的 keystore。
 on:
   push:
     branches: [ main ]
@@ -22,10 +22,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 安装 Android SDK 组件
+      # 这个 action 会下载 cmdline-tools、把它们加进 PATH、并接受 SDK 许可证
+      - name: 配置 Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: 环境自检
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          which sdkmanager || true
+          java -version 2>&1 | head -2
 
       - name: 编译
         run: |
