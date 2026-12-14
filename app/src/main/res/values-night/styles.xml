@@ -16,4 +16,14 @@
         <item name="android:gravity">center</item>
         <item name="android:minHeight">54dp</item>
     </style>
+
+    <!-- 与主按钮同底色，夜间 accent 是浅蓝，文字同样要用深色，否则看不清 -->
+    <style name="SecondaryButton">
+        <item name="android:background">@drawable/bg_button_secondary</item>
+        <item name="android:textColor">#0E1210</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">50dp</item>
+    </style>
 </resources>
