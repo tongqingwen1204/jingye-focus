@@ -52,11 +52,12 @@ com.xiaomi.misettings/com.xiaomi.misettings.usagestats.FocusSettingsMainActivity
 手机管家 →「自动任务」→ 右下角「+」→「添加条件」选定时 →「添加结果」选「专注模式」→ 设定时长保存。
 到点自动进入，比手点更省事。只是这个入口在手机管家里埋得比较深，每次新建要翻好几层。
 
-所以首页第二颗按钮「打开自动任务」直接跳到那张列表页，把那几层省掉：
+所以首页第二颗按钮「打开自动任务」直接跳到那张列表页，把那几层省掉。候选两条，先试显式组件
+（实测 `exported=true`），再试隐式 action（类名被改时仍能命中）：
 
 ```
-com.miui.securitycenter/com.miui.autotask.activity.TaskManagerActivity   ← 实测 exported=true
-com.miui.autotask.AUTO_TASK_MANAGER_ACTIVITY                              ← 隐式 action，类名被改时兜底
+com.miui.securitycenter/com.miui.autotask.activity.TaskManagerActivity
+com.miui.autotask.AUTO_TASK_MANAGER_ACTIVITY
 ```
 
 **只能到列表页，不能到「新建任务」页**。同包的 `com.miui.autotask.activity.NewTaskActivity` 在清单里
