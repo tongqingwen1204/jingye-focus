@@ -2,6 +2,8 @@
 
 把系统自带的「专注模式」，做成桌面上的一块组件、控制中心里的一个磁贴、长按图标的一个快捷方式。
 
+再加一个「打开自动任务」的按钮：想连点都不用点，就让系统的自动任务按时开。
+
 > **免责声明**：本项目为非官方工具，与小米公司无任何关联，未经小米授权或认可。
 > 「小米」「红米」「澎湃 OS」「MIUI」为其权利人商标，此处仅用于说明适配环境。
 > 本项目不绕过任何系统限制：专注模式该多久还是多久，无法中途退出，这是系统行为。
@@ -9,7 +11,7 @@
 
 > 本应用不申请任何权限、不联网、不含第三方 SDK，只做一件事：拉起系统自带的专注模式页面。
 
-- 安装包：见 [Releases](../../releases) 中的 `jingye-focus-1.0.apk`（192 KB，Android 10+，无需 root、不联网）
+- 安装包：见 [Releases](../../releases) 中的 `jingye-focus-1.1.1.apk`（192 KB，Android 10+，无需 root、不联网）
 - 效果预览：`docs/preview.html`（按 DP 还原的视觉稿，非实机截图）
 - 设计/规范说明：`docs/spec-compliance.md`
 
@@ -44,6 +46,24 @@ com.xiaomi.misettings/com.xiaomi.misettings.usagestats.FocusSettingsMainActivity
 
 组件本身不显示任何用户数据，不做网络请求，点击即跳转，属于「功能直达」型小部件。
 
+### 定时进入：借用系统自带的「自动任务」
+
+不用这个小工具也能定时专注——系统的「自动任务」本来就能按时开专注模式：
+手机管家 →「自动任务」→ 右下角「+」→「添加条件」选定时 →「添加结果」选「专注模式」→ 设定时长保存。
+到点自动进入，比手点更省事。只是这个入口在手机管家里埋得比较深，每次新建要翻好几层。
+
+所以首页第二颗按钮「打开自动任务」直接跳到那张列表页，把那几层省掉：
+
+```
+com.miui.securitycenter/com.miui.autotask.activity.TaskManagerActivity   ← 实测 exported=true
+com.miui.autotask.AUTO_TASK_MANAGER_ACTIVITY                              ← 隐式 action，类名被改时兜底
+```
+
+**只能到列表页，不能到「新建任务」页**。同包的 `com.miui.autotask.activity.NewTaskActivity` 在清单里
+`exported=false`，是包内私有的，第三方拉不起（试了会被 `Permission Denial` 挡回来）。
+所以最后一屏——右下角那个「+」、选条件、选结果——得你自己点，这一步没有捷径；
+不是本工具偷懒，是系统确实没开这个口子。跳转失败时退到手机管家首页并提示，不会点了没反应。
+
 ### 那为什么不用「创建快捷方式」这类 App？
 
 说得直接点：**功能上确实重叠**。市面上现成的快捷方式工具也能在桌面放一个专注模式图标，
@@ -52,26 +72,26 @@ com.xiaomi.misettings/com.xiaomi.misettings.usagestats.FocusSettingsMainActivity
 1. **组件是照小米小部件规范做的**：四种尺寸各自设计过，圆角 18dp（2K 下 21dp）、安全区 16dp、
    深浅两套预览图，不是把一个图标塞进默认模板；
 2. **跳转链有 `exported` 校验 + 四级回退**，系统改类名也不会变成死键，会退到屏幕时间页或系统设置；
-3. **零权限、不联网、无第三方库、无 AndroidX**，192 KB，全部源码 300 多行就在这个仓库里，可以自己读完。
+3. **零权限、不联网、无第三方库、无 AndroidX**，192 KB，全部源码 396 行就在这个仓库里，可以自己读完。
 
 就这些，没有更玄的东西。
 
 ## 安装
 
-从 [Releases](../../releases) 下载 `jingye-focus-1.0.apk`，然后：
+从 [Releases](../../releases) 下载 `jingye-focus-1.1.1.apk`，然后：
 
 ```bash
-adb install -r jingye-focus-1.0.apk
+adb install -r jingye-focus-1.1.1.apk
 ```
 
 或者把 APK 传到手机点开安装（首次需要在「安装未知应用」里允许文件管理器/浏览器）。
-校验值（SHA-256）：`2708e82776d268192dab9ad01c9efd5bca56b6b46df30ee42e974bdca916889a`
+校验值（SHA-256）：`203e884fdc902bd6019a0b8e15ef135699e1dca5687eef5c77d272d20e18369b`
 
 > 仓库里不存放 APK（二进制不进版本库），只放在 Release 附件。
-> 想自己出包见下文「重新构建」，产物落在 `dist/`。
-> 自己构建出来的包**签名与本 Release 不同**，无法覆盖安装，需要先卸载旧版。
+> 1.0 → 1.1.1 用的是**同一把签名证书**，直接装就是覆盖：桌面图标、小组件、下拉开关全部保留，不用卸载。
 
-装完会看到一个叫「静叶」的应用，界面只有一颗「进入专注模式」按钮，点一下直达系统页面。
+装完会看到一个叫「静叶」的应用，界面是两颗按钮：上面「进入专注模式」直达系统页面，
+下面「打开自动任务」去手机管家的自动任务列表（见上文「定时进入」）。下面还列着四种用法。
 组件和磁贴按下一节的方式添加。
 
 ## 添加组件
@@ -159,7 +179,7 @@ adb install -r jingye-focus-1.0.apk
 
 ## 已知限制
 
-- **时长要在系统页面里选。** 系统没有公开「带时长直接开始专注」的接口，组件只能一步把你送到那个页面（原本要 4 步）。刻意不做假按钮。
+- **时长要在系统页面里选。** 系统没有公开「带时长直接开始专注」的接口，组件只能一步把你送到那个页面（原本要 4 步）。刻意不做假按钮。想连这一步都省掉，就用系统的自动任务定时（首页那颗「打开自动任务」），到点自动进入。
 - **专注模式开了就退不出来。** 这是系统行为：到点自动结束，期间只能用相机和紧急呼叫。
 - **侧载不在小米精选池。** 想出现在小米小部件中心需要企业开发者账号，按 dev.mi.com 的流程提交审核；个人自用直接装 APK 即可。
 - **类名可能变。** 如果某版澎湃 OS 又改了 Activity 名，组件会退到屏幕时间页/设置页；在 `FocusLauncher.java` 的候选列表里加一行即可。
@@ -177,6 +197,7 @@ adb install -r jingye-focus-1.0.apk
 1. 设置 → 应用设置 → 应用管理 → 静叶 → 权限管理 → 允许「后台弹出界面」「锁屏显示」；
 2. 或在「手机管家 → 应用管理 → 权限 → 特殊权限」里给静叶放开链式启动；
 3. 仍然不行的话，把 `adb logcat | grep -i "jingye\|misettings"` 的输出发我，多半是新版本改了 Activity 名。
+4. 「打开自动任务」打不开同理，把关键字换成 `securitycenter` 再看一眼；管家版本升级后类名可能变，按钮会退到管家首页。
 
 ## 工程结构
 
@@ -185,14 +206,14 @@ jingye-focus/
 ├── app/src/main/
 │   ├── AndroidManifest.xml          # 组件、磁贴、快捷方式声明（package 由 Gradle namespace / 构建脚本注入）
 │   ├── java/com/jingye/focus/
-│   │   ├── FocusLauncher.java       # 跳转候选链 + 导出校验 + 兜底
+│   │   ├── FocusLauncher.java       # 三组跳转候选（专注 / 屏幕时间 / 自动任务）+ 导出校验 + 兜底
 │   │   ├── FocusWidgetProvider.java # 2×2 组件
 │   │   ├── FocusWideWidgetProvider.java # 4×2 组件
 │   │   ├── CompactWidgetProvider.java   # 1×1 组件的抽象基类
 │   │   ├── FocusCompactWidgetProvider.java # 1×1 专注
 │   │   ├── UsageCompactWidgetProvider.java # 1×1 屏幕用时
 │   │   ├── FocusTileService.java    # 控制中心磁贴
-│   │   └── MainActivity.java        # 首页：一颗按钮直达专注模式
+│   │   └── MainActivity.java        # 首页：专注 / 自动任务两颗按钮 + 四种用法
 │   └── res/                         # 布局、深色色板、矢量图标、预览图
 ├── tools/prepare_art.py             # 插画修复 + 抠图 + 出各尺寸图标
 ├── tools/gen_icons.py               # 矢量图标（时钟）
@@ -211,12 +232,13 @@ jingye-focus/
 
 | 项 | 方法 | 结果 |
 | --- | --- | --- |
-| APK 完整性 | `apksigner verify` / `unzip -t` | 通过，v3 签名，单签名者 |
-| 清单与组件 | `aapt2 dump xmltree` | 4 个 widget receiver、QS tile、静态快捷方式、`queries` 均在 |
+| APK 完整性 | `apksigner verify` / `unzip -t` | 通过，v2 签名，单签名者（minSdk 29，v1/v3 非必需） |
+| 签名一致性 | 从 1.0 与 1.1.1 的 v2 签名块里各取证书算 SHA-256 | 两者同为 `77:2C:72:F3:…:0E:7D`，可直接覆盖升级 |
+| 清单与组件 | `aapt2 dump xmltree` | 4 个 widget receiver、QS tile、静态快捷方式、`queries`（含 `com.miui.securitycenter`）均在 |
 | 资源可解析 | 两条构建链各自 aapt2/AGP 链接 | 无缺失资源 |
-| 构建可复现 | 手工链 + `gradlew assembleDebug` | 资源条目 88 项、dex 类 20 个完全一致 |
-| 产物内容核对 | 直接解析 APK 内的 `classes.dex` / `resources.arsc` | dex 20 个类（含 9 个 `R$*` 与 2 个 lambda 合成类，业务类 8 个）、`resources.arsc` 9 个类型 88 个资源项、zip 共 47 个条目 |
-| 零权限核对 | 检索二进制 `AndroidManifest.xml` 字符串池（ASCII 与 UTF-16 双编码，带阳性对照） | **无任何 `uses-permission` 元素**；无 `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE`。仅出现 `android.permission.BIND_QUICK_SETTINGS_TILE`，那是磁贴服务被系统绑定时要求的声明，不是向用户申请的权限 |
+| 构建可复现 | 手工链 + `gradlew assembleDebug` | 资源条目 95 项、dex 类 21 个完全一致 |
+| 产物内容核对 | 直接解析 APK 内的 `classes.dex` / `resources.arsc` | dex 21 个类（`R` + 9 个 `R$*`、3 个 lambda 合成类、业务类 8 个）、`resources.arsc` 9 个类型 95 个资源项、zip 共 47 个条目 |
+| 零权限核对 | 检索二进制 `AndroidManifest.xml` 字符串池（ASCII 与 UTF-16 双编码，带阳性对照） | **无任何 `uses-permission` 元素**；无 `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE`。仅出现 `android.permission.BIND_QUICK_SETTINGS_TILE`，那是磁贴服务被系统绑定时要求的声明，不是向用户申请的权限；`<queries>` 是包可见性声明，同样不是权限 |
 | 静态检查 | `gradlew lintDebug` | **0 error / 17 warning**，全部是 API 31+ 属性提示、targetSdk 落后一档这类提示 |
 | 磁贴图标 | 按 5 档密度 + 浅深各一套出图，`aapt2 dump resources` 可见 10 个配置 | 改前为空路径（无 `fillColor`），改后有图 |
 | 设计规范 | 对照 dev.mi.com 规范逐项核对 | 见 `docs/spec-compliance.md` |
@@ -224,12 +246,15 @@ jingye-focus/
 | **真机 · 点击拉起** | 红米 K80 Ultra（HyperOS）实机安装后点击组件 | 能进入系统专注模式页面（不是弹提示/无响应） |
 | **真机 · 组件可添加** | 长按桌面 → 添加小组件 → 全部应用 → 安卓小部件 | 四个组件均出现在列表，可拖上桌面并正常显示 |
 | **真机 · 控制中心磁贴** | 下拉控制中心 → 编辑 → 添加「专注模式」 | 磁贴显示图标与文字，点击可用 |
+| **真机 · 自动任务入口** | 红米 K80 Ultra（HyperOS，手机管家 13.8.1）上 `pm dump` / `dumpsys activity` 读组件导出位，并解析 APK 清单交叉确认 | `TaskManagerActivity` `exported=true`，第三方可拉起列表页；同包 `NewTaskActivity` `exported=false`，无法直达「新建任务」 |
 
 **未覆盖**
 
 - 其它机型与其它 HyperOS 版本下 `exported` 是否仍然成立、类名是否仍为 `FocusSettingsMainActivity`，未逐一核对；
+- 自动任务的 `TaskManagerActivity` 只在上面那一版手机管家上确认过，换了管家版本可能改名，届时按钮会退到手机管家首页；
 - 不同桌面网格（4×6 / 5×7）、横屏、折叠屏下的实际留白，只在大盘上粗看过；
-- 深色资源是跟随系统自动切换的（`values-night`），未逐机型核对配色对比度与文字截断。
+- 深色资源是跟随系统自动切换的（`values-night`），未逐机型核对配色对比度与文字截断；
+- 1.1.1 的首页改版（第二颗按钮 + 第 4 条用法）只做了布局与深浅两套配色的静态核对，**没在真机上看过实际留白**——这台机器上 1.0 的签名先失效过一次，重装后只验了包本身。
 
 如果别人的机器点不开，`adb logcat | grep -i "Permission Denial\|misettings"` 会直接给出原因，
 按上面「点了没反应怎么办」处理即可；确认该机型系统里到底有没有「专注模式」也是第一步。
@@ -242,10 +267,11 @@ jingye-focus/
 ./gradlew installDebug         # 连着手机可直接装
 
 # 方式二：不装 Android Studio / 不跑 Gradle，纯命令行
-ANDROID_HOME=/path/to/android-sdk ./build_apk.sh   # 产物 dist/jingye-focus-1.0.apk
+ANDROID_HOME=/path/to/android-sdk ./build_apk.sh   # 产物 dist/jingye-focus-<versionName>.apk
 ```
 
 `build_apk.sh` 只调用 SDK 自带的 `aapt2 / javac / d8 / zipalign / apksigner`，中间文件落在 `build-manual/`；
+`versionCode` / `versionName` 从 `app/build.gradle.kts` 里读，不另行维护，两条链打出的包版本不会打架。
 两条链产物我已逐项比对：资源条目、dex 类列表完全一致。
 
 国内网络拉不动 `services.gradle.org` 时，把 `gradle/wrapper/gradle-wrapper.properties` 里的
@@ -286,9 +312,28 @@ base64 -w0 静叶-签名密钥.jks    # 结果整串粘进 Secret，不要换行
 
 `build.yml` 会在 Runner 上把它还原成 `keystore.jks`、自动生成 `keystore.properties`，跑 `assembleRelease` 并打印产物证书指纹；没配这个 Secret 时自动降级出 debug 包。
 
-`build_apk.sh` 是纯命令行备选链，找不到 `keystore.jks` 时会**现场生成一份新的随机证书**——那样签出来的包无法覆盖升级，只适合本地调试。
+`build_apk.sh` 是纯命令行备选链，找不到 `keystore.jks` 时会**现场生成一份新的随机证书并打印警告**——那样签出来的包无法覆盖升级，只适合本地调试。
 
 **改版本时必须同时做两件事**：`versionCode` +1，且用同一份 keystore 签名，否则老用户无法覆盖升级。
+
+### 发版流程
+
+1. 改 `app/build.gradle.kts`：`versionCode` +1、`versionName` 换成新号（如 `1.2`）；
+2. 推 `main` → Actions 出正式签名包，并按 `v<versionName>` 自动建 Release、挂上 `jingye-focus-<versionName>.apk`；
+3. 手机（或任何人）打开 Releases 点一下就能下、点一下就能装，覆盖旧版。
+
+这条路在 1.1 和 1.1.1 上各跑通过一次（约 1 分半）。只改文档不会触发构建——`build.yml` 的 `paths-ignore` 里挡了 `**.md` 与 `docs/**`。
+
+## 版本记录
+
+| 版本 | versionCode | 变更 |
+| --- | --- | --- |
+| 1.0 | 1 | 首发：四个桌面组件、控制中心磁贴、长按快捷方式；首页一颗「进入专注模式」按钮 |
+| 1.1 | 2 | 首页新增「打开自动任务」按钮与第 4 条用法（定时进入），直达手机管家的自动任务列表；清单补 `<queries>` 声明 `com.miui.securitycenter`；改由 GitHub Actions 出包 |
+| 1.1.1 | 3 | 「打开自动任务」改成与主按钮同一底色（浅色白字 / 深色深字），不再用白底描边；无功能变化 |
+
+1.0 是手工链（`build_apk.sh`）签的包，1.1 起改由 Actions 用同一把密钥签——两版能互相覆盖，
+证书 SHA-256 都是 `77:2C:72:F3:…:0E:7D`；差别只在 `versionCode`，Android 认的就是「同证书 + 更大版本号」。
 
 ## 许可证
 

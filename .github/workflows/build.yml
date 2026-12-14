@@ -6,9 +6,12 @@ name: build-apk
 on:
   push:
     branches: [ main ]
+    # 文档、海报脚本、手工构建链的改动不影响 Gradle 产物，不必重新出包
     paths-ignore:
       - 'docs/**'
       - '**.md'
+      - 'build_apk.sh'
+      - 'tools/**'
   workflow_dispatch:
 
 permissions:

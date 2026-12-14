@@ -9,9 +9,14 @@ PLATFORM="${PLATFORM:-$SDK/platforms/android-35/android.jar}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUT="$ROOT/build-manual"
 APP_ID="com.jingye.focus"
-VERSION_CODE=1
-VERSION_NAME="1.0"
+# 版本号以 app/build.gradle.kts 为唯一来源，避免两条构建链打出的包版本不一致
+VERSION_CODE="$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' "$ROOT/app/build.gradle.kts" | head -1)"
+VERSION_NAME="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' "$ROOT/app/build.gradle.kts" | head -1)"
+DIST_APK="$ROOT/dist/jingye-focus-${VERSION_NAME}.apk"
+: "${VERSION_CODE:?读不到 versionCode，检查 app/build.gradle.kts}"
+: "${VERSION_NAME:?读不到 versionName，检查 app/build.gradle.kts}"
 
+echo "==> 打包 $APP_ID $VERSION_NAME ($VERSION_CODE)"
 echo "==> 清理"
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/manifest" "$ROOT/dist"
@@ -52,6 +57,8 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 echo "==> 对齐 + 签名"
 "$BUILD_TOOLS/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 if [ ! -f "$ROOT/keystore.jks" ]; then
+  echo "!! 没找到 keystore.jks，现场生成一份新证书——这样签出的包无法覆盖已装版本，只适合本地调试。"
+  echo "!! 要给线上版本出升级包，请把正式密钥放到 $ROOT/keystore.jks（口令/别名见 README「签名」一节）。"
   keytool -genkeypair -keystore "$ROOT/keystore.jks" -alias focus \
     -keyalg RSA -keysize 2048 -validity 10000 \
     -storepass android -keypass android \
@@ -61,8 +68,8 @@ fi
   --ks "$ROOT/keystore.jks" --ks-pass pass:android --key-pass pass:android \
   --min-sdk-version 29 \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-  --out "$ROOT/dist/jingye-focus-1.0.apk" "$OUT/aligned.apk"
+  --out "$DIST_APK" "$OUT/aligned.apk"
 
 echo "==> 校验"
-"$BUILD_TOOLS/apksigner" verify --print-certs "$ROOT/dist/jingye-focus-1.0.apk" | head -4
-ls -lh "$ROOT/dist/jingye-focus-1.0.apk"
+"$BUILD_TOOLS/apksigner" verify --print-certs "$DIST_APK" | head -4
+ls -lh "$DIST_APK"
