@@ -1,8 +1,8 @@
 name: build-apk
 
 # 本机没有 JDK / Android SDK，用云端跑 Gradle 那条链出包。
-# 配了 KEYSTORE_B64 这个 Secret 时出「正式签名」的 release 包（能覆盖升级线上版本）；
-# 没配就退回 debug 包，方便别人 fork 后直接构建。
+# 配了 KEYSTORE_B64 这个 Secret 时出「正式签名」的 release 包（能覆盖升级线上版本），
+# 并自动挂到 GitHub Release，手机浏览器直接可下；没配就退回 debug 包，方便别人 fork 后构建。
 on:
   push:
     branches: [ main ]
@@ -10,6 +10,9 @@ on:
       - 'docs/**'
       - '**.md'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -34,6 +37,11 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           which sdkmanager || true
           java -version 2>&1 | head -2
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "版本：$VERSION_NAME ($VERSION_CODE)"
 
       # 从 Secret 还原签名密钥。Secret 是 .jks/.p12 文件的 base64（单行，无换行）。
       # 这里只在 $GITHUB_WORKSPACE 下生成临时文件，不会提交回仓库（*.jks 已 gitignore）。
@@ -70,6 +78,10 @@ jobs:
           echo "产物：$APK"
           "$APKSIGNER" verify --print-certs "$APK" | head -6
           sha256sum "$APK"
+          mkdir -p out
+          cp "$APK" "out/jingye-focus-${VERSION_NAME}.apk"
+          echo "--- 待发布文件 ---"
+          sha256sum "out/jingye-focus-${VERSION_NAME}.apk"
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
@@ -79,3 +91,18 @@ jobs:
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # 只在正式签名 + main 分支时发 Release，手机浏览器可直接下载安装
+      - name: 发布到 Release
+        if: env.SIGNED == '1' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: v${{ env.VERSION_NAME }}
+          body: |
+            静叶-专注入口 ${{ env.VERSION_NAME }}（versionCode ${{ env.VERSION_CODE }}）
+
+            - 与之前版本使用同一把签名证书，**可直接覆盖安装，无需卸载**——桌面图标、小组件、下拉开关都会保留
+            - 安装包：`jingye-focus-${{ env.VERSION_NAME }}.apk`
+          files: out/*.apk
+          fail_on_unmatched_files: true
